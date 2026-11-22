@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 108dp 캔버스, 가운데 66dp 안전 영역: 하늘색 시간표 격자 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#7CC8FF" android:pathData="M34,34h18v18h-18z" />
+    <path android:fillColor="#3A5F7A" android:pathData="M56,34h18v18h-18z" />
+    <path android:fillColor="#3A5F7A" android:pathData="M34,56h18v18h-18z" />
+    <path android:fillColor="#7CC8FF" android:pathData="M56,56h18v18h-18z" />
+</vector>
