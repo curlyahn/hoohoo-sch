@@ -30,6 +30,19 @@ object Demo {
             HomeItem("demo-h3", "노트북 충전기 챙기기", "Today", null),
             HomeItem("demo-h4", "앱 아이디어: 학식 메뉴 위젯", "Quick Capture", null),
         )
-        return Snapshot(courses, assignments, home, System.currentTimeMillis())
+        val tasks = listOf(
+            Task("demo-t1", "Personal OS 앱 할 일 탭 확인", "IN PROGRESS", "HIGH", "PROJECTS", d(0)),
+            Task("demo-t2", "미적분 예습 1장", "NOT STATED", "MEDIUM", "UNIVERSITY", d(0)),
+            Task("demo-t3", "가계부 정리", "NOT STATED", "LOW", "FINANCE", d(-1)),
+            Task("demo-t4", "LLM 강의 3강 듣기", "NOT STATED", "MEDIUM", "AI&TECH", d(2)),
+            Task("demo-t5", "창업 아이디어 메모 정리", "INBOX", null, "STARTUP", null),
+            Task("demo-t6", "운동 30분", "DONE", null, "LIFE", d(0)),
+        )
+        val projects = listOf(
+            Project("demo-p1", "MY PERSONAL OS 앱", "IN PROGRESS", "SOFTWARE", "HIGH", d(-3), d(20), listOf("Kotlin", "Notion API")),
+            Project("demo-p2", "학식 메뉴 위젯", "IDEA", "PERSONAL", "LOW"),
+            Project("demo-p3", "주식 데이터 분석", "PLANNING", "DATA ANALYSIS", "MEDIUM", target = d(45)),
+        )
+        return Snapshot(courses, assignments, home, tasks, projects, System.currentTimeMillis())
     }
 }

@@ -109,6 +109,21 @@ object Schema {
     const val DATE = "날짜"
     const val CREATED = "생성일"
     const val HOME_TITLE = "이름"
+
+    // 📋 TASK DATABASE
+    const val TASK_TITLE = "TASK"
+    const val TASK_STATUS = "STATUS"
+    const val TASK_PRIORITY = "PRIORITY"
+    const val TASK_AREA = "AREA"
+    const val TASK_DUE = "DUE DATE"
+
+    // 🚀 PROJECTS DATABASE
+    const val PROJECT_STATUS = "STATUS"
+    const val PROJECT_CATEGORY = "CATEGORY"
+    const val PROJECT_PRIORITY = "PRIORITY"
+    const val PROJECT_START = "START DATE"
+    const val PROJECT_TARGET = "TARGET DATE"
+    const val PROJECT_TECH = "TECH STACK"
 }
 
 // ---------- 노션 페이지 → 앱 모델 ----------
@@ -147,6 +162,28 @@ object Parse {
         date = page.dateStart(Schema.DATE),
         tags = page.names(Schema.TAGS),
         created = page.text(Schema.CREATED) ?: page.str("created_time"),
+        url = page.str("url"),
+    )
+
+    fun task(page: JsonObject) = Task(
+        id = page.str("id").orEmpty(),
+        title = page.title().orEmpty(),
+        status = page.text(Schema.TASK_STATUS),
+        priority = page.text(Schema.TASK_PRIORITY),
+        area = page.text(Schema.TASK_AREA),
+        due = page.dateStart(Schema.TASK_DUE),
+        url = page.str("url"),
+    )
+
+    fun project(page: JsonObject) = Project(
+        id = page.str("id").orEmpty(),
+        title = page.title().orEmpty(),
+        status = page.text(Schema.PROJECT_STATUS),
+        category = page.text(Schema.PROJECT_CATEGORY),
+        priority = page.text(Schema.PROJECT_PRIORITY),
+        start = page.dateStart(Schema.PROJECT_START),
+        target = page.dateStart(Schema.PROJECT_TARGET),
+        techStack = page.names(Schema.PROJECT_TECH),
         url = page.str("url"),
     )
 }

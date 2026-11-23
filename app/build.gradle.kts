@@ -15,7 +15,7 @@ android {
         targetSdk = 35
         // GitHub Actions 실행 번호를 빌드 번호로 쓴다 (업데이트 설치가 가능하도록 항상 증가)
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
-        versionName = "0.1"
+        versionName = "0.2"
     }
 
     signingConfigs {

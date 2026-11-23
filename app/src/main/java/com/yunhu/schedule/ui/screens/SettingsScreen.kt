@@ -61,6 +61,8 @@ fun SettingsScreen(
     var courses by remember { mutableStateOf(settings.coursesDb) }
     var assignments by remember { mutableStateOf(settings.assignmentsDb) }
     var home by remember { mutableStateOf(settings.homeDb) }
+    var tasks by remember { mutableStateOf(settings.tasksDb) }
+    var projects by remember { mutableStateOf(settings.projectsDb) }
     var showToken by remember { mutableStateOf(false) }
     var showIds by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -109,10 +111,14 @@ fun SettingsScreen(
                     IdField("📚 COURSES", courses) { courses = it }
                     IdField("과제·시험", assignments) { assignments = it }
                     IdField("HOME", home) { home = it }
+                    IdField("📋 TASK DATABASE", tasks) { tasks = it }
+                    IdField("🚀 PROJECTS", projects) { projects = it }
                     TextButton(onClick = {
                         courses = NotionDefaults.COURSES
                         assignments = NotionDefaults.ASSIGNMENTS
                         home = NotionDefaults.HOME
+                        tasks = NotionDefaults.TASKS
+                        projects = NotionDefaults.PROJECTS
                     }) { Text("기본값으로") }
                 }
                 Button(
@@ -120,7 +126,7 @@ fun SettingsScreen(
                         busy = true
                         status = null
                         scope.launch {
-                            repo.prefs.saveNotion(token, courses, assignments, home)
+                            repo.prefs.saveNotion(token, courses, assignments, home, tasks, projects)
                             if (settings.demo) repo.prefs.setDemo(false)
                             val err = repo.sync()
                             status = err ?: "연결됐어요. 일정표를 불러왔어요."

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.CalendarViewWeek
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Settings
@@ -53,6 +54,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yunhu.schedule.data.Assignment
+import com.yunhu.schedule.data.Task
 import com.yunhu.schedule.data.Settings
 import com.yunhu.schedule.data.Snapshot
 import com.yunhu.schedule.ui.screens.AboutScreen
@@ -61,6 +63,7 @@ import com.yunhu.schedule.ui.screens.SettingsScreen
 import com.yunhu.schedule.ui.screens.TasksScreen
 import com.yunhu.schedule.ui.screens.TimetableScreen
 import com.yunhu.schedule.ui.screens.TodayScreen
+import com.yunhu.schedule.ui.screens.WorkScreen
 import com.yunhu.schedule.ui.theme.Yh
 import com.yunhu.schedule.ui.theme.YhTheme
 import kotlinx.coroutines.delay
@@ -86,6 +89,7 @@ private val tabs = listOf(
     Tab("오늘", Icons.Outlined.Today),
     Tab("시간표", Icons.Outlined.CalendarViewWeek),
     Tab("과제", Icons.Outlined.TaskAlt),
+    Tab("할 일", Icons.AutoMirrored.Outlined.List),
     Tab("메모", Icons.Outlined.EditNote),
 )
 
@@ -121,6 +125,14 @@ private fun AppRoot(repo: com.yunhu.schedule.data.Repository) {
     }
     val toggle: (Assignment) -> Unit = { a ->
         scope.launch { repo.setDone(a, !a.done)?.let { snackbar.showSnackbar(it) } }
+    }
+    val setStatus: (Task, String) -> Unit = { t, status ->
+        scope.launch { repo.setTaskStatus(t, status)?.let { snackbar.showSnackbar(it) } }
+    }
+    val addTask: suspend (String, java.time.LocalDate?, String?) -> Boolean = { text, due, area ->
+        val err = repo.addTask(text, due, area)
+        if (err != null) snackbar.showSnackbar(err)
+        err == null
     }
     val add: suspend (String, Boolean) -> Boolean = { text, today ->
         val err = repo.addHomeItem(text, today)
@@ -207,9 +219,10 @@ private fun AppRoot(repo: com.yunhu.schedule.data.Repository) {
             val bottomPad = PaddingValues(start = 20.dp, end = 20.dp, bottom = inner.calculateBottomPadding())
             Box(Modifier.fillMaxSize()) {
                 when (tab) {
-                    0 -> TodayScreen(snap, now, contentPadding = withBottom(pad, inner), onToggle = toggle, onOpen = open)
+                    0 -> TodayScreen(snap, now, contentPadding = withBottom(pad, inner), onToggle = toggle, onTaskStatus = setStatus, onOpen = open)
                     1 -> TimetableScreen(snap, now, contentPadding = withBottom(pad, inner), onOpen = open)
                     2 -> TasksScreen(snap, today, contentPadding = withBottom(pad, inner), onToggle = toggle, onOpen = open)
+                    3 -> WorkScreen(snap, today, contentPadding = bottomPad, onStatus = setStatus, onAdd = addTask, onOpen = open)
                     else -> MemoScreen(snap, today, contentPadding = bottomPad, onAdd = add, onOpen = open)
                 }
             }

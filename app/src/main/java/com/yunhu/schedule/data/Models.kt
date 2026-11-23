@@ -62,12 +62,61 @@ data class HomeItem(
     val dateAt: Due? get() = parseNotionDate(date)
 }
 
+/** 노션 📋 TASK DATABASE 한 줄 */
+@Serializable
+data class Task(
+    val id: String,
+    val title: String,
+    val status: String? = null,             // INBOX / NOT STATED / IN PROGRESS / DONE
+    val priority: String? = null,           // HIGH / MEDIUM / LOW
+    val area: String? = null,               // UNIVERSITY / AI&TECH / PROJECTS / STARTUP / FINANCE / LIFE
+    val due: String? = null,
+    val url: String? = null,
+) {
+    val dueAt: Due? get() = parseNotionDate(due)
+    val done: Boolean get() = status == "DONE"
+}
+
+/** 노션 🚀 PROJECTS DATABASE 한 줄 */
+@Serializable
+data class Project(
+    val id: String,
+    val title: String,
+    val status: String? = null,             // IDEA / PLANNING / IN PROGRESS / ON HOLD / COMPLETE
+    val category: String? = null,
+    val priority: String? = null,
+    val start: String? = null,
+    val target: String? = null,
+    val techStack: List<String> = emptyList(),
+    val url: String? = null,
+) {
+    val targetAt: Due? get() = parseNotionDate(target)
+}
+
+object TaskStatus {
+    const val INBOX = "INBOX"
+    const val NOT_STARTED = "NOT STATED"   // 노션 선택지 이름 그대로
+    const val IN_PROGRESS = "IN PROGRESS"
+    const val DONE = "DONE"
+    val ALL = listOf(INBOX, NOT_STARTED, IN_PROGRESS, DONE)
+
+    fun label(s: String?) = when (s) {
+        INBOX -> "수집함"
+        NOT_STARTED -> "시작 전"
+        IN_PROGRESS -> "진행 중"
+        DONE -> "완료"
+        else -> "상태 없음"
+    }
+}
+
 /** 마지막으로 받아온 노션 내용 전체 (기기에 캐시) */
 @Serializable
 data class Snapshot(
     val courses: List<Course> = emptyList(),
     val assignments: List<Assignment> = emptyList(),
     val home: List<HomeItem> = emptyList(),
+    val tasks: List<Task> = emptyList(),
+    val projects: List<Project> = emptyList(),
     val syncedAt: Long? = null,
 )
 

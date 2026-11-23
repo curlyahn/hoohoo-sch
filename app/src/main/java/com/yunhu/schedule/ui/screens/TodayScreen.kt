@@ -27,6 +27,7 @@ import com.yunhu.schedule.data.Assignment
 import com.yunhu.schedule.data.Course
 import com.yunhu.schedule.data.HomeItem
 import com.yunhu.schedule.data.Snapshot
+import com.yunhu.schedule.data.Task
 import com.yunhu.schedule.ui.components.AssignmentRow
 import com.yunhu.schedule.ui.components.Card
 import com.yunhu.schedule.ui.components.Chip
@@ -66,11 +67,14 @@ fun TodayScreen(
     now: LocalDateTime,
     contentPadding: PaddingValues,
     onToggle: (Assignment) -> Unit,
+    onTaskStatus: (Task, String) -> Unit,
     onOpen: (String?) -> Unit,
 ) {
     val today = now.toLocalDate()
     val classes = todayCourses(snap.courses, today)
     val todos = todayItems(snap.home, today)
+    val tasks = todayTasks(snap.tasks, today)
+    val activeProjects = snap.projects.filter { it.status == "IN PROGRESS" }
     val dues = upcoming(snap.assignments, today)
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
@@ -108,14 +112,19 @@ fun TodayScreen(
             }
         }
 
-        item { SectionTitle("할 일", trailing = if (todos.isNotEmpty()) "${todos.size}개" else null) }
+        val todoCount = tasks.size + todos.size
+        item { SectionTitle("할 일", trailing = if (todoCount > 0) "${todoCount}개" else null) }
         item {
             Card {
-                if (todos.isEmpty()) {
-                    EmptyHint("오늘 할 일이 없어요. 메모 탭에서 '오늘'로 추가할 수 있어요.")
+                if (todoCount == 0) {
+                    EmptyHint("오늘 할 일이 없어요. 할 일 탭에서 추가할 수 있어요.")
                 } else {
-                    todos.forEachIndexed { i, t ->
+                    tasks.forEachIndexed { i, t ->
                         if (i > 0) HorizontalDivider(color = Yh.Line)
+                        TaskRow(t, onTaskStatus, onOpen, today)
+                    }
+                    todos.forEachIndexed { i, t ->
+                        if (i > 0 || tasks.isNotEmpty()) HorizontalDivider(color = Yh.Line)
                         Text(
                             t.title,
                             Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -136,6 +145,17 @@ fun TodayScreen(
                     dues.forEachIndexed { i, a ->
                         if (i > 0) HorizontalDivider(color = Yh.Line)
                         AssignmentRow(a, snap.courses, onToggle = { onToggle(a) }, onOpen = { onOpen(a.url) }, today = today)
+                    }
+                }
+            }
+        }
+        if (activeProjects.isNotEmpty()) {
+            item { SectionTitle("진행 중 프로젝트", trailing = "${activeProjects.size}개") }
+            item {
+                Card {
+                    activeProjects.forEachIndexed { i, p ->
+                        if (i > 0) HorizontalDivider(color = Yh.Line)
+                        ProjectRow(p, onOpen)
                     }
                 }
             }
