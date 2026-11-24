@@ -7,9 +7,8 @@ Kotlin · Jetpack Compose · WorkManager · Notion API로 만들었고, Dot과 �
 |---|---|---|
 | **오늘** | 오늘 수업(수업 중/다음 표시) · 오늘 할 일 · 7일 안 마감 | 전부 |
 | **시간표** | 주간 시간표 격자, 과목 누르면 상세 | 🎓 UNIVERSITY › 📚 COURSES |
-| **과제** | 마감 지남 / 다가오는 / 날짜 없음 / 완료, 동그라미로 완료 체크(노션에도 반영) | 🎓 UNIVERSITY › 과제·시험 |
+| **과제** | 마감 지남 / 다가오는 / 날짜 없음 / 완료, 동그라미로 완료 체크, 아래 입력창으로 과제·시험 기록(종류·마감·과목 선택) | 🎓 UNIVERSITY › 과제·시험 |
 | **할 일** | 할 일(상태·영역 필터, 완료 체크, 상태 변경, 아래 입력창으로 추가) / 프로젝트(상태별 목록) | 📋 TASK MANAGEMENT › TASK DATABASE, 🚀 PROJECTS |
-| **메모** | HOME 목록, 아래 입력창으로 빠른 메모·오늘 할 일 추가(노션에 저장) | HOME |
 
 - **오늘** 탭의 할 일에는 TASK DATABASE에서 마감이 오늘이거나 지난 할 일이 함께 나오고, 진행 중 프로젝트도 보입니다.
 
@@ -28,8 +27,9 @@ Kotlin · Jetpack Compose · WorkManager · Notion API로 만들었고, Dot과 �
 
 1. PC에서 <https://www.notion.so/profile/integrations> → **새 통합** (내부 통합, 워크스페이스는 일정표가 있는 곳)
 2. 기능: **콘텐츠 읽기 · 콘텐츠 업데이트 · 콘텐츠 입력** 켜기 → 저장 → 토큰(`ntn_…`) 복사
-3. 노션에서 **🎓 UNIVERSITY**, **MY Personal OS**, **📋 TASK MANAGEMENT**, **🚀 PROJECTS** 페이지를 각각 열고 오른쪽 위 `···` → **연결** → 방금 만든 통합 추가
-   - TASK MANAGEMENT·PROJECTS 연결이 빠져도 일정표는 보이고, 위쪽에 연결하라는 안내만 나옵니다.
+3. 노션에서 **🎓 UNIVERSITY**, **📋 TASK MANAGEMENT**, **🚀 PROJECTS** 페이지를 각각 열고 오른쪽 위 `···` → **연결** → 방금 만든 통합 추가
+   - 데이터베이스마다 따로 받기 때문에, 연결이 빠진 페이지가 있어도 나머지는 보이고 위쪽에 어느 페이지를 연결해야 하는지 나옵니다.
+   - 통합 기능에서 **콘텐츠 입력**이 꺼져 있으면 앱에서 기록이 안 됩니다.
 4. 앱 **설정**에 토큰 붙여넣기 → **저장하고 불러오기**
 
 데이터베이스 ID는 기본값이 들어 있습니다. 노션에서 데이터베이스를 새로 만들었다면 설정의 "데이터베이스 ID 바꾸기"에 노션 링크를 붙여넣으세요.
@@ -42,7 +42,6 @@ Kotlin · Jetpack Compose · WorkManager · Notion API로 만들었고, Dot과 �
   - 시간표에는 과목 상태가 '수강 완료'·'휴학/미수강'이 아닌 과목이 나옵니다.
   - 종료 시간이 비어 있으면 75분 수업으로 그립니다.
 - **과제·시험**: 제목, 과목(COURSES 연결), 종류(과제/시험/퀴즈/발표), 마감일, 완료, 메모
-- **HOME**: 이름(제목), 분류(Today / This Week / Quick Capture), 날짜, 태그
   - '오늘 할 일' = 날짜가 오늘이거나, 날짜 없이 분류가 Today인 항목
 
 - **📋 TASK DATABASE**: TASK(제목), STATUS(INBOX / NOT STATED / IN PROGRESS / DONE), PRIORITY, AREA, DUE DATE

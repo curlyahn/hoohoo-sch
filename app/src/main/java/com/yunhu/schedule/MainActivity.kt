@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.List
 import androidx.compose.material.icons.outlined.CalendarViewWeek
-import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.Today
@@ -58,7 +57,6 @@ import com.yunhu.schedule.data.Task
 import com.yunhu.schedule.data.Settings
 import com.yunhu.schedule.data.Snapshot
 import com.yunhu.schedule.ui.screens.AboutScreen
-import com.yunhu.schedule.ui.screens.MemoScreen
 import com.yunhu.schedule.ui.screens.SettingsScreen
 import com.yunhu.schedule.ui.screens.TasksScreen
 import com.yunhu.schedule.ui.screens.TimetableScreen
@@ -90,7 +88,6 @@ private val tabs = listOf(
     Tab("시간표", Icons.Outlined.CalendarViewWeek),
     Tab("과제", Icons.Outlined.TaskAlt),
     Tab("할 일", Icons.AutoMirrored.Outlined.List),
-    Tab("메모", Icons.Outlined.EditNote),
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -134,8 +131,8 @@ private fun AppRoot(repo: com.yunhu.schedule.data.Repository) {
         if (err != null) snackbar.showSnackbar(err)
         err == null
     }
-    val add: suspend (String, Boolean) -> Boolean = { text, today ->
-        val err = repo.addHomeItem(text, today)
+    val addAssignment: suspend (String, String, java.time.LocalDate?, String?) -> Boolean = { text, type, due, course ->
+        val err = repo.addAssignment(text, type, due, course)
         if (err != null) snackbar.showSnackbar(err)
         err == null
     }
@@ -221,9 +218,8 @@ private fun AppRoot(repo: com.yunhu.schedule.data.Repository) {
                 when (tab) {
                     0 -> TodayScreen(snap, now, contentPadding = withBottom(pad, inner), onToggle = toggle, onTaskStatus = setStatus, onOpen = open)
                     1 -> TimetableScreen(snap, now, contentPadding = withBottom(pad, inner), onOpen = open)
-                    2 -> TasksScreen(snap, today, contentPadding = withBottom(pad, inner), onToggle = toggle, onOpen = open)
-                    3 -> WorkScreen(snap, today, contentPadding = bottomPad, onStatus = setStatus, onAdd = addTask, onOpen = open)
-                    else -> MemoScreen(snap, today, contentPadding = bottomPad, onAdd = add, onOpen = open)
+                    2 -> TasksScreen(snap, today, contentPadding = bottomPad, onToggle = toggle, onAdd = addAssignment, onOpen = open)
+                    else -> WorkScreen(snap, today, contentPadding = bottomPad, onStatus = setStatus, onAdd = addTask, onOpen = open)
                 }
             }
         }

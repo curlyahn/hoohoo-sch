@@ -58,7 +58,9 @@ import com.yunhu.schedule.data.Project
 import com.yunhu.schedule.data.Snapshot
 import com.yunhu.schedule.data.Task
 import com.yunhu.schedule.data.TaskStatus
+import com.yunhu.schedule.ui.components.AREAS
 import com.yunhu.schedule.ui.components.Card
+import com.yunhu.schedule.ui.components.TaskAddBar
 import com.yunhu.schedule.ui.components.Chip
 import com.yunhu.schedule.ui.components.EmptyHint
 import com.yunhu.schedule.ui.components.SectionTitle
@@ -69,7 +71,6 @@ import com.yunhu.schedule.ui.theme.Yh
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-val AREAS = listOf("UNIVERSITY", "AI&TECH", "PROJECTS", "STARTUP", "FINANCE", "LIFE")
 private val PRIORITY_ORDER = listOf("HIGH", "MEDIUM", "LOW")
 
 fun priorityColor(p: String?): Color = when (p) {
@@ -280,7 +281,7 @@ fun WorkScreen(
                     item {
                         Card {
                             EmptyHint(
-                                if (snap.tasks.isEmpty()) "아직 할 일이 없어요. 아래 입력창에 적으면 노션 TASK DATABASE에 저장돼요."
+                                if (snap.tasks.isEmpty()) "아직 할 일이 없어요. 아래 입력창에 적으면 노션 TASK DATABASE에 저장돼요. 날짜 없이 적으면 수집함에 들어가요."
                                 else "해당하는 할 일이 없어요.",
                             )
                         }
@@ -362,86 +363,4 @@ private fun FilterPill(text: String, selected: Boolean, onClick: () -> Unit) {
         style = MaterialTheme.typography.labelLarge,
         color = if (selected) Yh.OnSky else Yh.Muted,
     )
-}
-
-private val DUE_CHOICES = listOf("오늘", "내일", "날짜 없음")
-
-/** 아래 입력창: [마감] [영역] 할 일 입력 → 노션 TASK DATABASE에 추가 */
-@Composable
-private fun TaskAddBar(onAdd: suspend (String, LocalDate?, String?) -> Boolean, modifier: Modifier = Modifier) {
-    var text by rememberSaveable { mutableStateOf("") }
-    var dueIdx by rememberSaveable { mutableIntStateOf(0) }
-    var areaIdx by rememberSaveable { mutableIntStateOf(-1) }
-    var busy by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-
-    fun submit() {
-        val t = text.trim()
-        if (t.isEmpty() || busy) return
-        busy = true
-        val today = LocalDate.now()
-        val due = when (dueIdx) {
-            0 -> today
-            1 -> today.plusDays(1)
-            else -> null
-        }
-        scope.launch {
-            if (onAdd(t, due, AREAS.getOrNull(areaIdx))) text = ""
-            busy = false
-        }
-    }
-
-    Column(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Yh.Surface)
-            .padding(start = 8.dp, end = 4.dp, top = 8.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SmallToggle(DUE_CHOICES[dueIdx], dueIdx != 2) { dueIdx = (dueIdx + 1) % DUE_CHOICES.size }
-            SmallToggle(AREAS.getOrNull(areaIdx) ?: "영역 없음", areaIdx >= 0) {
-                areaIdx = if (areaIdx + 1 >= AREAS.size) -1 else areaIdx + 1
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextField(
-                value = text,
-                onValueChange = { text = it },
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("할 일 추가", color = Yh.Faint) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions = KeyboardActions(onSend = { submit() }),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
-            )
-            if (busy) {
-                CircularProgressIndicator(Modifier.padding(12.dp).size(20.dp), strokeWidth = 2.dp)
-            } else {
-                IconButton(onClick = { submit() }, enabled = text.isNotBlank()) {
-                    Icon(Icons.AutoMirrored.Outlined.Send, contentDescription = "추가",
-                        tint = if (text.isNotBlank()) Yh.Sky else Yh.Faint)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SmallToggle(text: String, on: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(if (on) Yh.Sky else Yh.Surface2)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 5.dp),
-    ) {
-        Text(text, style = MaterialTheme.typography.labelMedium, color = if (on) Yh.OnSky else Yh.Muted)
-    }
 }

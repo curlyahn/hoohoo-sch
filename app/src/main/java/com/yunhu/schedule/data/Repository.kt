@@ -12,6 +12,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import java.io.File
 import java.io.IOException
@@ -19,8 +20,7 @@ import java.time.LocalDate
 
 /**
  * 노션이 원본이고, 앱은 마지막으로 받은 내용을 기기에 캐시해 오프라인에서도 보여준다.
- * 앱에서 하는 쓰기: 빠른 메모 추가(HOME), 과제 완료 체크(과제·시험),
- * 할 일 추가·상태 변경(TASK DATABASE).
+ * 앱에서 하는 쓰기: 할 일 추가·상태 변경(TASK DATABASE), 과제·시험 추가·완료 체크.
  */
 class Repository(context: Context) {
 
@@ -58,24 +58,40 @@ class Repository(context: Context) {
             _syncing.value = true
             try {
                 val api = NotionApi(s.token)
-                val courses = api.queryAll(s.coursesDb).map(Parse::course)
-                val assignments = api.queryAll(s.assignmentsDb).map(Parse::assignment)
-                val home = api.queryAll(s.homeDb).map(Parse::home)
-                // 할 일·프로젝트는 통합 연결이 빠져도 일정표는 보이도록 따로 받는다
                 val prev = real.value
-                val missing = mutableListOf<String>()
-                val tasks = runCatching { api.queryAll(s.tasksDb).map(Parse::task) }
-                    .getOrElse { missing += "📋 TASK MANAGEMENT"; prev.tasks }
-                val projects = runCatching { api.queryAll(s.projectsDb).map(Parse::project) }
-                    .getOrElse { missing += "🚀 PROJECTS"; prev.projects }
-                val snap = Snapshot(courses, assignments, home, tasks, projects, System.currentTimeMillis())
-                real.value = snap
-                saveCache(snap)
-                val warn = missing.takeIf { it.isNotEmpty() }?.let {
-                    "${it.joinToString(", ")} 페이지를 불러오지 못했어요. 노션에서 그 페이지에도 통합을 연결해 주세요"
+                val failed = mutableListOf<Pair<String, Exception>>()
+
+                // 데이터베이스마다 따로 받는다: 하나가 실패해도 나머지는 보인다
+                fun <T> load(name: String, id: String, fallback: List<T>, parse: (JsonObject) -> T): List<T> =
+                    try {
+                        api.queryAll(id).map(parse)
+                    } catch (e: Exception) {
+                        failed += name to e
+                        fallback
+                    }
+
+                val courses = load("🎓 UNIVERSITY(COURSES)", s.coursesDb, prev.courses, Parse::course)
+                val assignments = load("🎓 UNIVERSITY(과제·시험)", s.assignmentsDb, prev.assignments, Parse::assignment)
+                val tasks = load("📋 TASK MANAGEMENT", s.tasksDb, prev.tasks, Parse::task)
+                val projects = load("🚀 PROJECTS", s.projectsDb, prev.projects, Parse::project)
+
+                if (failed.size < 4) {
+                    // HOME 데이터베이스는 노션에서 삭제돼 더 이상 받지 않는다 (기록은 TASK DATABASE로)
+                    val snap = Snapshot(courses, assignments, emptyList(), tasks, projects, System.currentTimeMillis())
+                    real.value = snap
+                    saveCache(snap)
                 }
-                _error.value = warn
-                warn
+                val msg = when {
+                    failed.isEmpty() -> null
+                    failed.any { it.second is IOException } -> "인터넷에 연결할 수 없어요. 저장된 내용을 보여드려요"
+                    failed.any { (it.second as? NotionException)?.code in listOf(401, 403) } ->
+                        failed.first { it.second is NotionException && (it.second as NotionException).code in listOf(401, 403) }
+                            .second.toFriendlyMessage()
+                    else -> failed.joinToString(", ") { it.first } +
+                        " 를 불러오지 못했어요. 노션에서 그 페이지 ··· → 연결에 통합을 추가해 주세요"
+                }
+                _error.value = msg
+                msg
             } catch (e: Exception) {
                 val msg = e.toFriendlyMessage()
                 _error.value = msg
@@ -83,36 +99,6 @@ class Repository(context: Context) {
             } finally {
                 _syncing.value = false
             }
-        }
-    }
-
-    /** HOME에 메모·할 일 추가. today=true면 분류 Today + 오늘 날짜 */
-    suspend fun addHomeItem(title: String, today: Boolean): String? = withContext(Dispatchers.IO) {
-        val text = title.trim()
-        if (text.isEmpty()) return@withContext null
-        val s = prefs.current()
-        val category = if (today) "Today" else "Quick Capture"
-        val date = if (today) LocalDate.now().toString() else null
-        if (s.demo) {
-            demoState.update {
-                it.copy(home = it.home + HomeItem("demo-${System.nanoTime()}", text, category, date))
-            }
-            return@withContext null
-        }
-        if (s.token.isBlank()) return@withContext "설정에서 노션 토큰을 먼저 입력해 주세요"
-        try {
-            val props = buildJsonObject {
-                put(Schema.HOME_TITLE, Props.title(text))
-                put(Schema.CATEGORY, Props.select(category))
-                if (date != null) put(Schema.DATE, Props.date(date))
-            }
-            val page = NotionApi(s.token).createPage(s.homeDb, props)
-            val item = Parse.home(page)
-            real.update { it.copy(home = it.home + item) }
-            saveCache(real.value)
-            null
-        } catch (e: Exception) {
-            e.toFriendlyMessage()
         }
     }
 
@@ -153,7 +139,7 @@ class Repository(context: Context) {
             real.update { snap ->
                 snap.copy(tasks = snap.tasks.map { if (it.id == item.id) it.copy(status = before) else it })
             }
-            e.toFriendlyMessage()
+            e.toFriendlyMessage("📋 TASK MANAGEMENT")
         }
     }
 
@@ -164,7 +150,8 @@ class Repository(context: Context) {
         val s = prefs.current()
         if (s.demo) {
             demoState.update {
-                it.copy(tasks = it.tasks + Task("demo-${System.nanoTime()}", text, TaskStatus.NOT_STARTED,
+                it.copy(tasks = it.tasks + Task("demo-${System.nanoTime()}", text,
+                    if (due == null) TaskStatus.INBOX else TaskStatus.NOT_STARTED,
                     area = area, due = due?.toString()))
             }
             return@withContext null
@@ -173,7 +160,7 @@ class Repository(context: Context) {
         try {
             val props = buildJsonObject {
                 put(Schema.TASK_TITLE, Props.title(text))
-                put(Schema.TASK_STATUS, Props.select(TaskStatus.NOT_STARTED))
+                put(Schema.TASK_STATUS, Props.select(if (due == null) TaskStatus.INBOX else TaskStatus.NOT_STARTED))
                 if (area != null) put(Schema.TASK_AREA, Props.select(area))
                 if (due != null) put(Schema.TASK_DUE, Props.date(due.toString()))
             }
@@ -182,9 +169,39 @@ class Repository(context: Context) {
             saveCache(real.value)
             null
         } catch (e: Exception) {
-            e.toFriendlyMessage()
+            e.toFriendlyMessage("📋 TASK MANAGEMENT")
         }
     }
+
+    /** 과제·시험 추가 */
+    suspend fun addAssignment(title: String, type: String, due: LocalDate?, courseId: String?): String? =
+        withContext(Dispatchers.IO) {
+            val text = title.trim()
+            if (text.isEmpty()) return@withContext null
+            val s = prefs.current()
+            if (s.demo) {
+                demoState.update {
+                    it.copy(assignments = it.assignments + Assignment("demo-${System.nanoTime()}", text,
+                        listOfNotNull(courseId), type, due?.toString()))
+                }
+                return@withContext null
+            }
+            if (s.token.isBlank()) return@withContext "설정에서 노션 토큰을 먼저 입력해 주세요"
+            try {
+                val props = buildJsonObject {
+                    put(Schema.ASSIGNMENT_TITLE, Props.title(text))
+                    put(Schema.TYPE, Props.select(type))
+                    if (due != null) put(Schema.DUE, Props.date(due.toString()))
+                    if (courseId != null) put(Schema.COURSE, Props.relation(listOf(courseId)))
+                }
+                val page = NotionApi(s.token).createPage(s.assignmentsDb, props)
+                real.update { it.copy(assignments = it.assignments + Parse.assignment(page)) }
+                saveCache(real.value)
+                null
+            } catch (e: Exception) {
+                e.toFriendlyMessage("🎓 UNIVERSITY")
+            }
+        }
 
     fun clearError() {
         _error.value = null
@@ -203,15 +220,18 @@ class Repository(context: Context) {
     }
 }
 
-private fun Exception.toFriendlyMessage(): String = when (this) {
+private fun Exception.toFriendlyMessage(page: String? = null): String = when (this) {
     is NotionException -> when {
         code == 401 -> "노션 토큰이 올바르지 않아요. 설정에서 다시 확인해 주세요"
+        code == 403 || apiCode == "restricted_resource" ->
+            "노션 통합 권한이 부족해요. notion.so/profile/integrations에서 통합의 콘텐츠 읽기·업데이트·입력을 모두 켜 주세요"
         code == 404 || apiCode == "object_not_found" ->
-            "노션 데이터베이스를 찾지 못했어요. 노션에서 UNIVERSITY, MY Personal OS, TASK MANAGEMENT, PROJECTS 페이지에 통합을 연결했는지 확인해 주세요"
-        code == 400 && apiCode == "validation_error" -> "노션 속성 이름이 앱과 달라요: $message"
+            if (page != null) "노션 $page 페이지에 통합이 연결돼 있지 않아요. 그 페이지 ··· → 연결에서 통합을 추가해 주세요"
+            else "노션 데이터베이스를 찾지 못했어요. UNIVERSITY, TASK MANAGEMENT, PROJECTS 페이지에 통합을 연결했는지 확인해 주세요"
+        code == 400 && apiCode == "validation_error" -> "노션 속성이 앱과 달라요: $message"
         code == 429 -> "노션 요청이 너무 많아요. 잠시 후 다시 시도해 주세요"
         else -> "노션 오류 ($code): $message"
     }
-    is IOException -> "인터넷에 연결할 수 없어요. 저장된 내용을 보여드려요"
+    is IOException -> "인터넷에 연결할 수 없어요. 잠시 후 다시 시도해 주세요"
     else -> "오류: ${message ?: javaClass.simpleName}"
 }

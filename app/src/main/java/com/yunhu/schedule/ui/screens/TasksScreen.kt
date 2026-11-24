@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.ui.unit.LayoutDirection
+import com.yunhu.schedule.ui.components.AssignmentAddBar
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -34,6 +39,7 @@ fun TasksScreen(
     today: LocalDate,
     contentPadding: PaddingValues,
     onToggle: (Assignment) -> Unit,
+    onAdd: suspend (String, String, LocalDate?, String?) -> Boolean,
     onOpen: (String?) -> Unit,
 ) {
     val all = snap.assignments.filter { it.title.isNotBlank() }
@@ -44,7 +50,16 @@ fun TasksScreen(
     val done = all.filter { it.done }.sortedByDescending { it.dueAt }
     var showDone by rememberSaveable { mutableStateOf(false) }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = contentPadding) {
+    Column(Modifier.fillMaxSize()) {
+    LazyColumn(
+        Modifier.weight(1f).fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
+            end = contentPadding.calculateRightPadding(LayoutDirection.Ltr),
+            top = contentPadding.calculateTopPadding(),
+            bottom = 12.dp,
+        ),
+    ) {
         item {
             Column(Modifier.padding(top = 8.dp)) {
                 Text("과제 · 시험", style = MaterialTheme.typography.displaySmall, color = Yh.Text)
@@ -61,7 +76,7 @@ fun TasksScreen(
             item {
                 Card {
                     EmptyHint(
-                        "아직 과제·시험이 없어요.\n\n노션 🎓 UNIVERSITY › 과제·시험에 제목 · 과목 · 종류 · 마감일을 넣으면 " +
+                        "아직 과제·시험이 없어요.\n\n아래 입력창에 적거나 노션 🎓 UNIVERSITY › 과제·시험에 넣으면 " +
                             "여기에 마감 순으로 나와요. 동그라미를 누르면 노션에도 완료로 체크돼요.",
                     )
                 }
@@ -104,6 +119,9 @@ fun TasksScreen(
                 }
             }
         }
-        item { Spacer(Modifier.height(24.dp)) }
+        item { Spacer(Modifier.height(8.dp)) }
+    }
+    val bottom = PaddingValues(bottom = contentPadding.calculateBottomPadding())
+    AssignmentAddBar(snap.courses, onAdd, Modifier.padding(bottom).consumeWindowInsets(bottom).imePadding())
     }
 }

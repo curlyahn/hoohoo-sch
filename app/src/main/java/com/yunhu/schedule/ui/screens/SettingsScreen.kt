@@ -110,7 +110,6 @@ fun SettingsScreen(
                 if (showIds) {
                     IdField("📚 COURSES", courses) { courses = it }
                     IdField("과제·시험", assignments) { assignments = it }
-                    IdField("HOME", home) { home = it }
                     IdField("📋 TASK DATABASE", tasks) { tasks = it }
                     IdField("🚀 PROJECTS", projects) { projects = it }
                     TextButton(onClick = {

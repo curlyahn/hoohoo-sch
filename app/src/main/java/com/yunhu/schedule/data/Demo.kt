@@ -24,12 +24,6 @@ object Demo {
             Assignment("demo-a5", "미적분 중간고사", listOf("demo-c1"), "시험", dt(13, "09:00"), memo = "1~5장"),
             Assignment("demo-a6", "팀 프로젝트 주제 정하기", listOf("demo-c3"), "발표", null),
         )
-        val home = listOf(
-            HomeItem("demo-h1", "수강신청 결과 확인", "Today", d(0)),
-            HomeItem("demo-h2", "동아리 첫 모임", "This Week", d(3)),
-            HomeItem("demo-h3", "노트북 충전기 챙기기", "Today", null),
-            HomeItem("demo-h4", "앱 아이디어: 학식 메뉴 위젯", "Quick Capture", null),
-        )
         val tasks = listOf(
             Task("demo-t1", "Personal OS 앱 할 일 탭 확인", "IN PROGRESS", "HIGH", "PROJECTS", d(0)),
             Task("demo-t2", "미적분 예습 1장", "NOT STATED", "MEDIUM", "UNIVERSITY", d(0)),
@@ -43,6 +37,6 @@ object Demo {
             Project("demo-p2", "학식 메뉴 위젯", "IDEA", "PERSONAL", "LOW"),
             Project("demo-p3", "주식 데이터 분석", "PLANNING", "DATA ANALYSIS", "MEDIUM", target = d(45)),
         )
-        return Snapshot(courses, assignments, home, tasks, projects, System.currentTimeMillis())
+        return Snapshot(courses, assignments, emptyList(), tasks, projects, System.currentTimeMillis())
     }
 }

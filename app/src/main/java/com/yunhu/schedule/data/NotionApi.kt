@@ -97,6 +97,7 @@ object Schema {
     const val MATERIALS = "수업자료"
 
     // 과제·시험
+    const val ASSIGNMENT_TITLE = "제목"
     const val COURSE = "과목"
     const val TYPE = "종류"
     const val DUE = "마감일"
@@ -202,6 +203,10 @@ object Props {
     fun date(isoDate: String) = buildJsonObject { put("date", buildJsonObject { put("start", isoDate) }) }
 
     fun checkbox(on: Boolean) = buildJsonObject { put("checkbox", on) }
+
+    fun relation(ids: List<String>) = buildJsonObject {
+        put("relation", buildJsonArray { ids.forEach { id -> add(buildJsonObject { put("id", id) }) } })
+    }
 }
 
 // ---------- JSON 도우미 ----------

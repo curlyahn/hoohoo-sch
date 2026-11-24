@@ -117,7 +117,7 @@ fun TodayScreen(
         item {
             Card {
                 if (todoCount == 0) {
-                    EmptyHint("오늘 할 일이 없어요. 할 일 탭에서 추가할 수 있어요.")
+                    EmptyHint("오늘 할 일이 없어요. 할 일 탭 아래 입력창에서 바로 기록할 수 있어요.")
                 } else {
                     tasks.forEachIndexed { i, t ->
                         if (i > 0) HorizontalDivider(color = Yh.Line)
