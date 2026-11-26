@@ -12,6 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-
-rootProject.name = "YunhuSchedule"
+rootProject.name = "PersonalOS"
 include(":app")
