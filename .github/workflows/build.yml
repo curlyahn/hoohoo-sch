@@ -2,7 +2,11 @@ name: Build APK
 
 on:
   push:
+    branches-ignore: [apk]
   workflow_dispatch:
+
+permissions:
+  contents: write   # Release 만들기, apk 브랜치에 올리기
 
 jobs:
   build:
@@ -22,7 +26,35 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --stacktrace
 
+      - name: Name APK
+        run: |
+          mkdir -p out
+          cp app/build/outputs/apk/debug/*.apk "out/PersonalOS-build${GITHUB_RUN_NUMBER}.apk"
+          ls -l out
+
       - uses: actions/upload-artifact@v4
         with:
           name: PersonalOS-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: out/*.apk
+
+      # 휴대폰에서 받기 쉽게 Releases에 올림
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: personal-os-build${{ github.run_number }}
+          name: Personal OS (빌드 ${{ github.run_number }})
+          target_commitish: ${{ github.sha }}
+          files: out/*.apk
+          prerelease: ${{ github.ref_name != 'main' }}
+
+      # 최신 APK 한 개만 apk 브랜치에 보관 (기록 없이 덮어씀)
+      - name: Push APK to apk branch
+        run: |
+          cd out
+          git init -q -b apk
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          cp *.apk PersonalOS-latest.apk
+          git add PersonalOS-latest.apk
+          git commit -q -m "APK build ${GITHUB_RUN_NUMBER} (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" apk
